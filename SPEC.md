@@ -36,6 +36,7 @@ On enabled days, while the window is open and no session has been completed and 
 - Window shorter than 20 min: nudge 1 only.
 - If the Mac was asleep (or the app was closed) when nudges were due, only the most recent due nudge is shown on wake, provided the window is still open.
 - Skip today or any session → no more nudges that day. After the window ends: silent until the next enabled day.
+- Changing the window start or end, or turning today on or off, resets today's nudges: any showing panel closes, a pending snooze is dropped, and the new schedule applies from 3 seconds after the last change (if the window is then open, the latest due nudge is shown). Done and Skipped are unaffected.
 
 ## Nudge panels
 - Non-activating floating panels; never take keyboard focus; stay until answered; no close button. Nudges 1, 2 and 3 are 344 pt wide (a standard macOS notification banner; the width was not measured on this macOS version).

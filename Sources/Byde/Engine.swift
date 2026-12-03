@@ -38,6 +38,8 @@ final class Engine: ObservableObject {
     private var snoozeUntil: Date?                // nudge 1 time after a snooze
     private var noNudge1 = false                  // a snooze ran past nudge 3
     private var hold = false                      // debug: scheduler stays out of the way
+    private var scheduleKey: String?              // window and today-enabled as of the last tick
+    private var settledAt = Date.distantPast      // no nudges until a schedule edit has settled
     private var timerWindow: TimerWindow?
     private var sessionStarted = false            // lead-in countdown finished
     private var leadEnd = Date()
@@ -85,8 +87,23 @@ final class Engine: ObservableObject {
         let k = f.string(from: now)
         guard day.key != k else { return }
         day = Day(key: k)
+        resetNudges()
+    }
+
+    /// Forgets what has been shown or snoozed and closes any showing panel.
+    private func resetNudges() {
         level = 0; snoozeUntil = nil; noNudge1 = false; hold = false; snoozedToday = false
         hideAll()
+    }
+
+    /// Nudge state belongs to one schedule: a change to the window or to today being enabled starts over.
+    private func checkSchedule(_ now: Date) {
+        let key = "\(startMin) \(endMin) \(isActiveDay(now))"
+        defer { scheduleKey = key }
+        guard let old = scheduleKey, old != key else { return }
+        resetNudges()
+        if day.status == .nudged { day.status = .waiting }
+        settledAt = now.addingTimeInterval(3)         // time fields pass through half-typed values
     }
 
     /// The menu status line. Done and skipped win over the time-based states.
@@ -114,9 +131,11 @@ final class Engine: ObservableObject {
     private func tick() {
         let now = Date()
         rollDay(now)
+        checkSchedule(now)
         sessionTick(now)
         updateStatusLine(now)
         if hold || sessionEnd != nil { return }       // no nudges while a session is running
+        if now < settledAt { return }
         guard isActiveDay(now), day.status == .waiting || day.status == .nudged else { return }
 
         let sched = schedule(now)
@@ -302,8 +321,6 @@ final class Engine: ObservableObject {
             try? FileManager.default.createDirectory(at: Log.dir, withIntermediateDirectories: true)
             NSWorkspace.shared.open(Log.dir)
         default:  // reset
-            hideAll()
-            level = 0; snoozeUntil = nil; noNudge1 = false; hold = false; snoozedToday = false
             day = Day(key: "")
             rollDay(Date())
         }
