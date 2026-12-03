@@ -188,16 +188,20 @@ struct AboutView: View {
     }
 }
 
+// The macOS 27 SDK makes `@State` a macro whose plugin ships only with Xcode, not the
+// Command Line Tools. An alias reaches the property wrapper of the same name instead.
+private typealias ViewState = SwiftUI.State
+
 struct SettingsView: View {
     @AppStorage("days") private var days = "2,3,4,5,6"
     @AppStorage("startMin") private var startMin = 660
     @AppStorage("endMin") private var endMin = 780
     @AppStorage("showTimerButtons") private var showTimerButtons = true
     @ObservedObject private var link = LinkStore.shared
-    @State private var site = LinkStore.shared.url
+    @ViewState private var site = LinkStore.shared.url
     @FocusState private var siteFocused: Bool
-    @State private var loginStatus = SMAppService.mainApp.status
-    @State private var loginError = ""
+    @ViewState private var loginStatus = SMAppService.mainApp.status
+    @ViewState private var loginError = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
